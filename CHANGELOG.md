@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Identity brokering.** Decode gzip-compressed identity provider responses, including the JWKS served by Telegram, before parsing their JSON.
+
 ## [0.2.9] - 2026-11-26
 
 ### Added

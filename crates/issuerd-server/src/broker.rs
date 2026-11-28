@@ -1107,6 +1107,24 @@ mod tests {
                 axum::routing::get(|| async { axum::Json(serde_json::json!({"keys": []})) }),
             )
             .route(
+                "/jwks-gzip",
+                axum::routing::get(|| async {
+                    // The IdP may send gzip even without an Accept-Encoding request header.
+                    let body = axum::body::Bytes::from_static(&[
+                        0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xab, 0x56,
+                        0xca, 0x4e, 0xad, 0x2c, 0x56, 0xb2, 0x8a, 0x8e, 0xad, 0x05, 0x00, 0xef,
+                        0x67, 0x88, 0x2a, 0x0b, 0x00, 0x00, 0x00,
+                    ]);
+                    (
+                        [
+                            (axum::http::header::CONTENT_TYPE, "application/json"),
+                            (axum::http::header::CONTENT_ENCODING, "gzip"),
+                        ],
+                        body,
+                    )
+                }),
+            )
+            .route(
                 "/doc",
                 axum::routing::get(|| async { axum::Json(serde_json::json!({"ok": true})) }),
             )
@@ -1344,6 +1362,9 @@ mod tests {
             .resolve("idp.test", pinned);
         let client = gated_client(IdpEgress::Direct, builder);
         let base = base.replace("127.0.0.1", "idp.test");
+
+        let jwks = client.get_json(&format!("{base}/jwks-gzip")).await.unwrap();
+        assert_eq!(jwks, serde_json::json!({"keys": []}));
 
         assert_eq!(client.get_json(&format!("{base}/doc")).await.unwrap()["ok"], true);
         let hop = format!("{base}/to?url={base}/doc");
